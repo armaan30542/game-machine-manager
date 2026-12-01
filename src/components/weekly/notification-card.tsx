@@ -153,8 +153,9 @@ export function NotificationCard() {
         {status === "on" && (
           <>
             <p>
-              On. Every Monday at 11:30 AM Eastern this device also gets last week&apos;s
-              revenue by state, compared with the week before.
+              On. Every Monday at 11:30 AM Eastern this device also gets our
+              share of last week&apos;s profit by state, compared with the week
+              before.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={sendTest} disabled={busy}>
@@ -169,7 +170,7 @@ export function NotificationCard() {
         {status === "off" && (
           <>
             <p className="text-muted-foreground">
-              Off. Turn it on to also get last week&apos;s revenue by state every
+              Off. Turn it on to also get our share of last week&apos;s profit by state every
               Monday as a notification from the site, on top of the text.
             </p>
             <Button onClick={turnOn} disabled={busy}>

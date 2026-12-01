@@ -243,7 +243,14 @@ const shortDate = (iso: string) =>
     timeZone: "UTC",
   });
 
-/** The Monday notification text: one line per state, then the total. */
+/**
+ * The Monday message: our share of the week's profit, one line per state and
+ * then the total, each with the change from the week before.
+ *
+ * "Our share" is the company share: each location's net, less its fees,
+ * times its % share. Net revenue itself is deliberately left out of the
+ * message; it is on the Weekly Revenue page.
+ */
 export function weeklyMessage(
   weekStart: string,
   current: Map<string, StateWeekTotal>,
@@ -257,24 +264,22 @@ export function weeklyMessage(
   const lines = states.map((s) => {
     const now = current.get(s)!;
     const before = previous.get(s);
-    return `${s} ${dollars(now.net)} net (${changeLabel(now.net, before?.net)}), ${dollars(now.company)} ours`;
+    return `${s} ${dollars(now.company)} (${changeLabel(now.company, before?.company)})`;
   });
 
-  const sum = (m: Map<string, StateWeekTotal>, k: "net" | "company") =>
-    [...m.values()].reduce((t, x) => t + x[k], 0);
-  const totalNow = sum(current, "net");
-  const totalBefore = previous.size ? sum(previous, "net") : undefined;
+  const sum = (m: Map<string, StateWeekTotal>) =>
+    [...m.values()].reduce((t, x) => t + x.company, 0);
   if (states.length > 1) {
-    lines.push(
-      `Total ${dollars(totalNow)} net (${changeLabel(totalNow, totalBefore)}), ${dollars(sum(current, "company"))} ours`
-    );
+    const totalNow = sum(current);
+    const totalBefore = previous.size ? sum(previous) : undefined;
+    lines.push(`Total ${dollars(totalNow)} (${changeLabel(totalNow, totalBefore)})`);
   }
   if (unread > 0) {
     lines.push(`${unread} location${unread === 1 ? "" : "s"} could not be read`);
   }
 
   return {
-    title: `Weekly revenue, ${shortDate(weekStart)} to ${shortDate(weekEnd(weekStart))}`,
+    title: `Our share of profit, ${shortDate(weekStart)} to ${shortDate(weekEnd(weekStart))}`,
     body: lines.join("\n") || "No revenue was read for last week.",
   };
 }

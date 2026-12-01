@@ -68,7 +68,7 @@ a catch-up if the first was missed or the week was not fully read yet. Each run:
 
 1. reads last week's revenue (Monday to Sunday) for every active location from ksys22
    "Period by Date", and the week before it if it is not stored yet;
-2. sends the week's message with net revenue and the company share per state,
+2. sends the week's message with our share of profit (the company share) per state,
    compared with the week before: a text to everyone on the recipient list, and a
    phone notification to any device that has it switched on. It is sent once per week.
 
