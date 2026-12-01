@@ -36,6 +36,7 @@ import {
   LOCATION_ACTIONS,
   MONEY_ACTIONS,
 } from "@/lib/activity-actions";
+import { shortDateTime, shortName } from "@/lib/utils";
 
 const ACTION_META: Record<
   string,
@@ -262,31 +263,47 @@ export function ActivityClient({ auditLog }: ActivityClientProps) {
                 const meta = ACTION_META[entry.action];
                 return (
                   <TableRow key={entry.id}>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {new Date(entry.created_at).toLocaleString()}
+                    <TableCell
+                      className="text-sm whitespace-nowrap"
+                      title={new Date(entry.created_at).toLocaleString()}
+                    >
+                      {shortDateTime(entry.created_at)}
                     </TableCell>
                     <TableCell>
                       <Badge className={meta?.color || "bg-gray-100"}>
                         {meta?.label || entry.action}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell
+                      className="text-sm"
+                      title={(entry.locations as Record<string, string> | null)?.name}
+                    >
                       {(entry.locations as Record<string, string> | null)
-                        ? `${(entry.locations as Record<string, string>).location_number} - ${(entry.locations as Record<string, string>).name}`
+                        ? `${(entry.locations as Record<string, string>).location_number} - ${shortName((entry.locations as Record<string, string>).name)}`
                         : "-"}
                     </TableCell>
-                    <TableCell className="text-sm">
-                      {(entry.machines as Record<string, string> | null)
-                        ? `${(entry.machines as Record<string, string>).machine_type} (${(entry.machines as Record<string, string>).serial_number})`
+                    <TableCell className="max-w-[170px] truncate text-sm">
+                      {(entry.machines as Record<string, string | null> | null)
+                        ? `${(entry.machines as Record<string, string>).machine_type}${
+                            (entry.machines as Record<string, string | null>).serial_number
+                              ? ` (${(entry.machines as Record<string, string>).serial_number})`
+                              : ""
+                          }`
                         : "-"}
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell
+                      className="max-w-[110px] truncate text-sm"
+                      title={
+                        (entry.profiles as Record<string, string | null> | null)?.email ??
+                        undefined
+                      }
+                    >
                       {(entry.profiles as Record<string, string | null> | null)
                         ? (entry.profiles as Record<string, string | null>).full_name ||
                           (entry.profiles as Record<string, string>).email
                         : "-"}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-w-xs truncate">
+                    <TableCell className="max-w-[240px] whitespace-normal break-words text-sm text-muted-foreground">
                       {entry.notes || "-"}
                     </TableCell>
                   </TableRow>

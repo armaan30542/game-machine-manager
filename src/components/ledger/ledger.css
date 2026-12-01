@@ -53,8 +53,8 @@
   .kpi.me{background:var(--accent-wash)} .kpi.me .v{color:var(--accent)}
   .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
   .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-  th,td{padding:8px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+  th,td{padding:8px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
   th:first-child,td:first-child,th.t,td.t{text-align:left}
   td.wrapcell{white-space:normal;min-width:180px}
   thead th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--surface)}

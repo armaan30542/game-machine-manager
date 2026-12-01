@@ -1,3 +1,5 @@
+import { shortName } from "@/lib/utils";
+
 /**
  * Month-end snapshots and the diff between two of them.
  * Pure functions: used by the daily job (to build a snapshot) and by the
@@ -177,7 +179,7 @@ export function diffSnapshots(
   const locName = (id: string | null): string => {
     if (!id) return "Inventory";
     const l = locAfter.get(id) ?? locBefore.get(id);
-    return l ? `${l.location_number} - ${l.name}` : "Unknown location";
+    return l ? `${l.location_number} - ${shortName(l.name)}` : "Unknown location";
   };
   const locState = (id: string | null): string => {
     if (!id) return "";

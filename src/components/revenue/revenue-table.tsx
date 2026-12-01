@@ -35,6 +35,7 @@ import {
   ChevronDown,
   Search,
 } from "lucide-react";
+import { shortName, shortPeriod } from "@/lib/utils";
 
 export interface RevenueRowData {
   id: string;
@@ -277,10 +278,10 @@ export function RevenueTable({
                   ["period", "Period"],
                   ["cash_in", "Cash In"],
                   ["cash_out", "Cash Out"],
-                  ["net_revenue", "Net Revenue"],
+                  ["net_revenue", "Net"],
                   ["fee_amount", "Fee"],
                   ["company_share_pct", "Share %"],
-                  ["company_revenue", "Company Revenue"],
+                  ["company_revenue", "Company"],
                 ] as [SortKey, string][]
               ).map(([key, label]) => (
                 <TableHead
@@ -326,14 +327,17 @@ export function RevenueTable({
                           ) : (
                             <ChevronRight className="h-4 w-4 text-muted-foreground" />
                           )}
-                          {r.location?.location_number} - {r.location?.name}
+                          <span title={r.location?.name}>
+                            {r.location?.location_number} -{" "}
+                            {shortName(r.location?.name)}
+                          </span>
                         </span>
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline">{r.location?.state}</Badge>
                       </TableCell>
                       <TableCell className="text-sm">
-                        {r.period_start} to {r.period_end}
+                        {shortPeriod(r.period_start, r.period_end)}
                       </TableCell>
                       <TableCell className="text-right text-green-600">
                         {fmt(r.cash_in)}

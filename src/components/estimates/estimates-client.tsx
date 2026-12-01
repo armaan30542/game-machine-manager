@@ -40,6 +40,7 @@ import {
 import { useEstimates, type EstimateLocation } from "@/hooks/use-estimates";
 import { useProfile } from "@/hooks/use-profile";
 import type { SettlementEstimate } from "@/types/database";
+import { shortDay, shortName, shortPeriod } from "@/lib/utils";
 
 const STATE_NAMES: Record<string, string> = {
   TX: "Texas",
@@ -61,15 +62,9 @@ const money = (n: number | null | undefined) =>
         currency: "USD",
       }).format(n);
 
-const day = (iso: string | null | undefined) => {
-  if (!iso) return "–";
-  const d = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
-  return d.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-};
+// Dates are shown without the year (unless it is not this year) so the
+// tables fit the page without sideways scrolling.
+const day = shortDay;
 
 type StateFilter = "all" | "TX" | "VA" | "FL";
 type ProblemKind = "missing" | "broken" | "not_updating";
@@ -92,7 +87,9 @@ function LocationLinks({ location }: { location: EstimateLocation }) {
         href={`/locations/${location.id}`}
         className="font-medium hover:underline"
       >
-        {location.location_number} - {location.name}
+        <span title={location.name}>
+          {location.location_number} - {shortName(location.name)}
+        </span>
       </Link>
       {url && (
         <a
@@ -560,7 +557,7 @@ export function EstimatesClient() {
                           <Badge variant="outline">{p.location.state}</Badge>
                         </TableCell>
                         <TableCell>
-                          {day(p.period_start)} to {day(p.period_end)}
+                          {shortPeriod(p.period_start, p.period_end)}
                           {p.source === "last_seen" && (
                             <Badge
                               variant="outline"
