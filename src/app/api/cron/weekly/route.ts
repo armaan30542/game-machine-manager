@@ -4,8 +4,10 @@ import { requireAdmin } from "@/lib/api-auth";
 import { sendPush } from "@/lib/push";
 import { sendSmsToAll, smsConfigured } from "@/lib/sms";
 import {
+  WEEKLY_LAST_HOUR,
   WEEKLY_SEND_HOUR,
   businessHour,
+  isBusinessMonday,
   fetchWeek,
   lastTwoWeeks,
   stateTotals,
@@ -35,6 +37,20 @@ async function runWeeklyJob(
   const deadline = started + TIME_BUDGET_MS;
   const service = createAdminClient();
   const weeks = lastTwoWeeks();
+  const sentKey = `weekly_push_sent:${weeks.last.start}`;
+
+  // The scheduled job fires several times on a Monday as a catch-up. Once
+  // the week's message has gone out there is nothing left to do.
+  if (notify === "once") {
+    const { data: already } = await service
+      .from("app_config")
+      .select("key")
+      .eq("key", sentKey)
+      .maybeSingle();
+    if (already) {
+      return { week_start: weeks.last.start, push_skipped: "already sent for this week" };
+    }
+  }
 
   const last = await fetchWeek(service, weeks.last.start, deadline, performedBy);
   const previous = await fetchWeek(
@@ -44,7 +60,6 @@ async function runWeeklyJob(
     performedBy
   );
 
-  const sentKey = `weekly_push_sent:${weeks.last.start}`;
   const { data: sentRow } = await service
     .from("app_config")
     .select("key")
@@ -66,10 +81,15 @@ async function runWeeklyJob(
   } else if (current.size === 0) {
     pushSkipped = "no revenue was read for last week";
   } else {
+    // Only compare with the week before when that week is (nearly) fully
+    // read; a half-read week would make every state look like it doubled.
+    const count = (m: typeof current) =>
+      [...m.values()].reduce((t, s) => t + s.locations, 0);
+    const comparable = count(before) >= count(current) * 0.9;
     const message = weeklyMessage(
       weeks.last.start,
       current,
-      before,
+      comparable ? before : new Map(),
       last.errors.length
     );
     // Texts go to the saved recipient list; the phone notification goes to
@@ -127,13 +147,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Vercel schedules in UTC and knows nothing of daylight saving, so the
-  // job is scheduled twice (15:30 and 16:30 UTC). Only the firing that
-  // lands in the 11 o'clock hour Eastern does the work.
+  // Vercel schedules in UTC, knows nothing of daylight saving, and on the
+  // Hobby plan may start a job late. So this route is called every day at
+  // 15:30, 16:30, 17:30 and 18:30 UTC and decides for itself: it acts only
+  // on a Monday, from the 11 o'clock hour Eastern, and sends at most once.
   const hour = businessHour();
-  if (hour !== WEEKLY_SEND_HOUR) {
+  if (!isBusinessMonday() || hour < WEEKLY_SEND_HOUR || hour > WEEKLY_LAST_HOUR) {
     return NextResponse.json({
-      skipped: `It is ${hour}:00 Eastern; the weekly job runs in the ${WEEKLY_SEND_HOUR}:00 hour.`,
+      skipped: `Not in the Monday ${WEEKLY_SEND_HOUR}:00 to ${WEEKLY_LAST_HOUR}:59 Eastern window.`,
     });
   }
 

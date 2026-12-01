@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/api-auth";
-import { refreshLocationRevenue, logFetchFailure } from "@/lib/clears";
+import {
+  refreshLocationRevenue,
+  logFetchFailure,
+  retryLastSeenClears,
+} from "@/lib/clears";
 import { ensureMonthlySnapshot } from "@/lib/snapshots";
-import { businessHour } from "@/lib/weekly";
+import { businessHour, fetchWeek, lastTwoWeeks } from "@/lib/weekly";
 
 export const maxDuration = 300;
 
@@ -83,6 +87,22 @@ async function runDailyJob(performedBy: string | null) {
   }
   skipped = queue.length;
 
+  // With the time that is left: put real figures on any cleared period that
+  // had to fall back to the last figures seen, then read ahead the two
+  // weeks the Monday message compares. Date-range reads are slow by
+  // necessity (ksys22 limits them), so doing this every night means the
+  // Monday job only has to send.
+  const deadline = started + TIME_BUDGET_MS;
+  const repaired = await retryLastSeenClears(service, deadline);
+  const weeks = lastTwoWeeks();
+  const weekLast = await fetchWeek(service, weeks.last.start, deadline, performedBy);
+  const weekPrevious = await fetchWeek(
+    service,
+    weeks.previous.start,
+    deadline,
+    performedBy
+  );
+
   const summary = {
     snapshot,
     snapshot_error: snapshotError,
@@ -90,6 +110,21 @@ async function runDailyJob(performedBy: string | null) {
     cleared,
     errors,
     skipped,
+    repaired_clears: repaired,
+    weekly: {
+      last: {
+        week_start: weekLast.week_start,
+        fetched: weekLast.fetched,
+        remaining: weekLast.remaining,
+        errors: weekLast.errors.length,
+      },
+      previous: {
+        week_start: weekPrevious.week_start,
+        fetched: weekPrevious.fetched,
+        remaining: weekPrevious.remaining,
+        errors: weekPrevious.errors.length,
+      },
+    },
     seconds: Math.round((Date.now() - started) / 1000),
   };
 
