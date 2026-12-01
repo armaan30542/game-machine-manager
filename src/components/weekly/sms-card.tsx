@@ -120,7 +120,7 @@ export function SmsCard() {
           <>
             {ready ? (
               <p className="text-muted-foreground">
-                Every Monday at 11:30 AM Eastern, last week&apos;s revenue by
+                Every Monday at 11:30 AM Eastern, our share of last week&apos;s profit by
                 state is texted to the numbers below through your Twilio
                 account.
               </p>
