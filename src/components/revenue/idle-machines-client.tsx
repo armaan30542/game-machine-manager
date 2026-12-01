@@ -13,6 +13,7 @@ import {
 import { ChevronRight, ChevronDown } from "lucide-react";
 import { daysSince } from "@/lib/idle-machines";
 import type { IdleLine } from "@/hooks/use-idle-machines";
+import { shortName } from "@/lib/utils";
 
 function fmt(n: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -75,13 +76,17 @@ export function IdleMachinesClient({ lines }: { lines: IdleLine[] }) {
                       ) : (
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
                       )}
-                      {l.locations
-                        ? `${l.locations.location_number} - ${l.locations.name}`
-                        : "-"}
+                      <span title={l.locations?.name}>
+                        {l.locations
+                          ? `${l.locations.location_number} - ${shortName(l.locations.name)}`
+                          : "-"}
+                      </span>
                     </span>
                   </TableCell>
                   <TableCell>{l.position ?? "-"}</TableCell>
-                  <TableCell>{l.game_name}</TableCell>
+                  <TableCell title={l.game_name ?? undefined}>
+                    {shortName(l.game_name, 30)}
+                  </TableCell>
                   <TableCell className="text-sm">{ownerPhone(l)}</TableCell>
                   <TableCell className="text-sm">
                     {l.last_read_date ?? "Never"}

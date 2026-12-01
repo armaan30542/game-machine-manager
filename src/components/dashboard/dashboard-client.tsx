@@ -28,6 +28,7 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 import { useDashboardData, type DeployedMachineRow } from "@/hooks/use-dashboard";
+import { shortName } from "@/lib/utils";
 
 function formatAction(action: string): string {
   const map: Record<string, string> = {
@@ -348,7 +349,7 @@ function DeployedMachinesTable({
                   <TableRow key={m.id}>
                     <TableCell className="font-medium">
                       {m.locations
-                        ? `${m.locations.location_number} - ${m.locations.name}`
+                        ? `${m.locations.location_number} - ${shortName(m.locations.name)}`
                         : "-"}
                     </TableCell>
                     <TableCell>{m.machine_type}</TableCell>

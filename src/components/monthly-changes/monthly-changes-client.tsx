@@ -38,6 +38,7 @@ import {
   type LocationChange,
   type MachineChange,
 } from "@/lib/snapshot-diff";
+import { shortName } from "@/lib/utils";
 
 const KIND_META: Record<string, { label: string; color: string }> = {
   added: { label: "Added", color: "bg-green-100 text-green-800" },
@@ -346,8 +347,8 @@ export function MonthlyChangesClient() {
                     ) : (
                       locations.map((c, i) => (
                         <TableRow key={`${c.id}-${c.kind}-${i}`}>
-                          <TableCell className="font-medium">
-                            {c.location_number} - {c.name}
+                          <TableCell className="font-medium" title={c.name}>
+                            {c.location_number} - {shortName(c.name)}
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline">{c.state}</Badge>

@@ -34,6 +34,7 @@ import { NotificationCard } from "@/components/weekly/notification-card";
 import { SmsCard } from "@/components/weekly/sms-card";
 import { useWeekly, type WeeklyLocation } from "@/hooks/use-weekly";
 import { useProfile } from "@/hooks/use-profile";
+import { shortName } from "@/lib/utils";
 
 const STATE_NAMES: Record<string, string> = {
   TX: "Texas",
@@ -482,7 +483,9 @@ function LocationLinks({ location }: { location: WeeklyLocation | null }) {
         href={`/locations/${location.id}`}
         className="font-medium hover:underline"
       >
-        {location.location_number} - {location.name}
+        <span title={location.name}>
+          {location.location_number} - {shortName(location.name)}
+        </span>
       </Link>
       {url && (
         <a

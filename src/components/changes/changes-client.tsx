@@ -31,6 +31,7 @@ import {
   type MachineChangeRow,
   type NewInventoryRow,
 } from "@/hooks/use-changes";
+import { shortName } from "@/lib/utils";
 
 /** YYYY-MM-DD for a Date, using local calendar parts. */
 function isoDate(d: Date): string {
@@ -197,8 +198,8 @@ export function ChangesClient() {
                     ) : (
                       locationRows.map((r) => (
                         <TableRow key={r.id}>
-                          <TableCell className="font-medium">
-                            {r.location_number} - {r.name}
+                          <TableCell className="font-medium" title={r.name}>
+                            {r.location_number} - {shortName(r.name)}
                           </TableCell>
                           <TableCell className="text-sm">{r.city}</TableCell>
                           <TableCell>
@@ -358,7 +359,7 @@ function MachineChangeTableRow({ entry }: { entry: MachineChangeRow }) {
       </TableCell>
       <TableCell className="text-sm">
         {entry.locations
-          ? `${entry.locations.location_number} - ${entry.locations.name}`
+          ? `${entry.locations.location_number} - ${shortName(entry.locations.name)}`
           : "—"}
       </TableCell>
       <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
