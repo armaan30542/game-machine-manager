@@ -34,6 +34,18 @@ export function businessHour(now: Date = new Date()): number {
 
 /** The hour (Eastern) the Monday notification goes out in. */
 export const WEEKLY_SEND_HOUR = 11;
+/**
+ * Later firings on the same Monday act as a catch-up, in case the first was
+ * late, was missed, or the week was not fully read yet. Nothing is sent
+ * twice: the job records that the week's message went out.
+ */
+export const WEEKLY_LAST_HOUR = 14;
+
+/** True when today is Monday in the business time zone. */
+export function isBusinessMonday(now: Date = new Date()): boolean {
+  const today = businessToday(now);
+  return mondayOf(today) === today;
+}
 
 /** Monday of the week containing the given date. */
 export function mondayOf(iso: string): string {

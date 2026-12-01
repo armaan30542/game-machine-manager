@@ -10,12 +10,20 @@
       "schedule": "15 8 * * *"
     },
     {
-      "path": "/api/cron/weekly?slot=summer",
-      "schedule": "30 15 * * 1"
+      "path": "/api/cron/weekly?slot=1",
+      "schedule": "30 15 * * *"
     },
     {
-      "path": "/api/cron/weekly?slot=winter",
-      "schedule": "30 16 * * 1"
+      "path": "/api/cron/weekly?slot=2",
+      "schedule": "30 16 * * *"
+    },
+    {
+      "path": "/api/cron/weekly?slot=3",
+      "schedule": "30 17 * * *"
+    },
+    {
+      "path": "/api/cron/weekly?slot=4",
+      "schedule": "30 18 * * *"
     }
   ]
 }

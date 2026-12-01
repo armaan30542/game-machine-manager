@@ -49,15 +49,22 @@ recorded whichever way the refresh happens.
 ksys22 must be read **one location at a time**. It ties a session to the caller's
 address, and overlapping sign-ins make it return empty reports.
 
+ksys22 also **limits date-range ("Period by Date") reports**: ten in nine seconds were
+answered, then it refused; one every four seconds is fine. `fetchRevenueByDate` paces
+itself, so reading every location for a week takes about three minutes. For that
+reason the nightly job reads the two weeks the Monday message needs ahead of time, and
+re-reads any cleared period that had to fall back to the last figures seen.
+
 ### Weekly revenue and the Monday notification
 
 Run `supabase/migrations/010_weekly_revenue_push.sql` once in the Supabase SQL editor.
 
-The notification goes out on Mondays at 11:30 AM Eastern. Vercel schedules in UTC and
-does not follow daylight saving, so `vercel.json` schedules `/api/cron/weekly` twice,
-at 15:30 UTC (11:30 in summer) and 16:30 UTC (11:30 in winter); the route only does
-the work when it is the 11 o'clock hour Eastern and ignores the other firing. On the
-Hobby plan Vercel may start a job any time within its scheduled hour. Each run:
+The notification goes out on Mondays at 11:30 AM Eastern. Vercel schedules in UTC,
+does not follow daylight saving, and on the Hobby plan may start a job late, so
+`vercel.json` calls `/api/cron/weekly` every day at 15:30, 16:30, 17:30 and 18:30 UTC
+and the route decides for itself: it acts only on a Monday, from the 11 o'clock hour
+to the 2 o'clock hour Eastern, and sends at most once per week. The later firings are
+a catch-up if the first was missed or the week was not fully read yet. Each run:
 
 1. reads last week's revenue (Monday to Sunday) for every active location from ksys22
    "Period by Date", and the week before it if it is not stored yet;

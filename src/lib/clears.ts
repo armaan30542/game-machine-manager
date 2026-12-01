@@ -282,3 +282,71 @@ export async function logFetchFailure(
     console.error("Could not log fetch failure:", err);
   }
 }
+
+/**
+ * Re-read cleared periods that had to fall back to the last figures seen
+ * (source = 'last_seen') because the date-range read failed at the time,
+ * and replace them with the real figures. Only periods no settlement sheet
+ * has claimed are touched. Stops at the deadline; the rest wait for the
+ * next run.
+ */
+export async function retryLastSeenClears(
+  service: SupabaseClient,
+  deadline: number
+): Promise<{ tried: number; fixed: number }> {
+  const { data } = await service
+    .from("cleared_periods")
+    .select(
+      "id, period_start, period_end, fee_amount, company_share_pct, last_seen_net, locations:location_id(revenue_url)"
+    )
+    .eq("source", "last_seen")
+    .is("settlement_ref", null)
+    .order("detected_at")
+    .limit(60);
+
+  const result = { tried: 0, fixed: 0 };
+  for (const row of data ?? []) {
+    if (Date.now() >= deadline) break;
+    const loc = (Array.isArray(row.locations) ? row.locations[0] : row.locations) as
+      | { revenue_url: string | null }
+      | null
+      | undefined;
+    if (!loc?.revenue_url) continue;
+
+    result.tried++;
+    try {
+      const byDate = await fetchRevenueByDate(
+        loc.revenue_url,
+        row.period_start,
+        row.period_end,
+        { withDevices: false }
+      );
+      const closed = parseRevenueResponse(byDate.revenueHtml);
+      if (
+        !hasReportRows(byDate.revenueHtml, closed) ||
+        (closed.cash_in === 0 && Number(row.last_seen_net) !== 0)
+      ) {
+        continue;
+      }
+      const { error } = await service
+        .from("cleared_periods")
+        .update({
+          cash_in: closed.cash_in,
+          cash_out: closed.cash_out,
+          net_revenue: closed.net_revenue,
+          company_revenue: companyShare(
+            closed.net_revenue,
+            Number(row.fee_amount),
+            Number(row.company_share_pct)
+          ),
+          source: "kpbd",
+        })
+        .eq("id", row.id)
+        .is("settlement_ref", null);
+      if (!error) result.fixed++;
+    } catch (err) {
+      console.error("Re-reading a cleared period failed:", err);
+    }
+  }
+  return result;
+}

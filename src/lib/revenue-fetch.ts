@@ -395,8 +395,28 @@ export async function fetchRevenuePage(
 }
 
 /**
+ * ksys22 limits how fast date-range reports may be requested. Measured on
+ * 2026-12-01: ten reads in nine seconds were answered, then every further
+ * read came back without the date form or with an empty table; one read
+ * every four seconds was answered 24 times out of 24. So starts of
+ * date-range reads are kept at least this far apart, for every caller in
+ * this server instance.
+ */
+const BY_DATE_SPACING_MS = 4000;
+let lastByDateStart = 0;
+
+async function paceByDateRead(): Promise<void> {
+  const wait = lastByDateStart + BY_DATE_SPACING_MS - Date.now();
+  // Reserve the slot before sleeping so two callers cannot share it.
+  lastByDateStart = Math.max(Date.now(), lastByDateStart + BY_DATE_SPACING_MS);
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+}
+
+/**
  * Fetch a custom date-range revenue report (kpbd.php "Period by Date")
  * along with the device list (kdevice.php) over the same session.
+ * Calls are paced (see BY_DATE_SPACING_MS), so allow about four seconds
+ * per location when reading many.
  *
  * @param startDate - "YYYY-MM-DD"
  * @param endDate   - "YYYY-MM-DD"
@@ -408,6 +428,7 @@ export async function fetchRevenueByDate(
   endDate: string,
   options: { withDevices?: boolean } = {}
 ): Promise<RevenueFetchResult> {
+  await paceByDateRead();
   const { origin, basePath } = resolveBase(revenueUrl);
   const client = new Client(origin, { keepAliveTimeout: 30000 });
 
